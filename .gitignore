@@ -1,0 +1,36 @@
+# Data (too large for git)
+phase1_annotation/data/raw/
+phase1_annotation/data/tiles/
+phase1_annotation/models/*.pt
+phase2_vectorization/data/
+phase3_rendering/*.blend1
+
+# Label Studio venv
+phase1_annotation/.ls_venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.eggs/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# qGIS spatial engine
+qGIS/.env
+qGIS/webmap/data/*.geojson
+qGIS/results/*.json
+
+# Node (Phase 4)
+node_modules/
+.next/
+.vercel/

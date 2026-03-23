@@ -1,0 +1,35 @@
+{
+  "buildings": {
+    "count": 6332,
+    "crs": "EPSG:4326",
+    "height_range": [
+      3.1,
+      24.5
+    ],
+    "area_range": [
+      2.8,
+      24402.8
+    ]
+  },
+  "clutter": {
+    "count": 9487,
+    "crs": "EPSG:4326",
+    "height_range": [
+      3.1,
+      24.5
+    ],
+    "by_type": {
+      "vent": 8841,
+      "hvac": 629,
+      "antenna": 17
+    }
+  },
+  "vegetation": {
+    "count": 41,
+    "crs": "EPSG:4326",
+    "area_range": [
+      60.3,
+      190372.6
+    ]
+  }
+}

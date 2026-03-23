@@ -1,0 +1,8 @@
+<View>
+  <Image name="image" value="$image"/>
+  <PolygonLabels name="label" toName="image" strokeWidth="2" pointSize="small" opacity="0.5">
+    <Label value="aircraft" background="#FF6B6B"/>
+    <Label value="building" background="#4ECDC4"/>
+    <Label value="vehicle" background="#FFE66D"/>
+  </PolygonLabels>
+</View>

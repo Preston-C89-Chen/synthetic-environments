@@ -1,0 +1,101 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    display: flex;
+    height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #333;
+}
+
+#sidebar {
+    width: 300px;
+    min-width: 300px;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#sidebar h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+}
+
+#sidebar .subtitle {
+    font-size: 12px;
+    color: #888;
+    margin-top: -12px;
+}
+
+#map {
+    flex: 1;
+    height: 100%;
+}
+
+/* Legend */
+#legend h3 {
+    font-size: 12px;
+    font-weight: 600;
+    color: #aaa;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 12px;
+    margin-bottom: 6px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+
+/* Info panel */
+#info-panel {
+    background: rgba(255,255,255,0.05);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 12px;
+}
+
+#info-panel .hint {
+    color: #666;
+    font-style: italic;
+}
+
+#info-panel table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#info-panel td {
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    vertical-align: top;
+}
+
+#info-panel .key {
+    font-weight: 600;
+    color: #aaa;
+    width: 40%;
+    font-size: 11px;
+    text-transform: capitalize;
+}
+
+/* Override Leaflet layer control in sidebar context */
+.leaflet-control-layers {
+    font-size: 13px;
+}

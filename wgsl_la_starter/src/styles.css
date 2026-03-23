@@ -1,0 +1,53 @@
+:root {
+  color-scheme: dark;
+  font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 12% 12%, #23334a 0%, #101420 45%, #07090f 100%);
+  overflow: hidden;
+}
+
+#orbit-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  max-width: min(92vw, 640px);
+  padding: 12px 14px;
+  color: #d8e0f0;
+  background: rgba(6, 8, 16, 0.64);
+  border: 1px solid rgba(98, 119, 155, 0.35);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.hud h1 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f5f7fd;
+}
+
+.hud p {
+  margin: 3px 0;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+}

@@ -1,0 +1,22 @@
+version: "3.9"
+services:
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: sf_postgis
+    ports:
+      - "${PGPORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-sf_spatial}
+      POSTGRES_USER: ${PGUSER:-sf_user}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-sf_pass}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-sf_user}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SF Predictive Spatial Engine</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="sidebar">
+        <h1>SF Spatial Engine</h1>
+        <p class="subtitle">Predictive Vacancy Analysis</p>
+        <div id="layer-controls"></div>
+        <div id="legend"></div>
+        <div id="info-panel">
+            <p class="hint">Click a feature for details</p>
+        </div>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([37.76, -122.44], 13);
+
+        // Base tiles
+        const lightTiles = L.tileLayer(
+            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+            { attribution: '&copy; CartoDB &copy; OSM', maxZoom: 19 }
+        );
+        const darkTiles = L.tileLayer(
+            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            { attribution: '&copy; CartoDB &copy; OSM', maxZoom: 19 }
+        );
+        lightTiles.addTo(map);
+
+        const baseMaps = { "Light": lightTiles, "Dark": darkTiles };
+        const overlays = {};
+
+        // Color schemes
+        const CLUSTER_COLORS = {
+            'HH': '#d73027', 'HL': '#fc8d59', 'LH': '#91bfdb',
+            'LL': '#4575b4', 'not_sig': '#cccccc'
+        };
+
+        function riskColor(score) {
+            const s = parseFloat(score);
+            if (s > 0.7) return '#d73027';
+            if (s > 0.5) return '#fc8d59';
+            if (s > 0.3) return '#fee08b';
+            return '#1a9850';
+        }
+
+        function showInfo(props) {
+            const panel = document.getElementById('info-panel');
+            let html = '<table>';
+            for (const [k, v] of Object.entries(props)) {
+                if (v !== null && v !== undefined) {
+                    html += `<tr><td class="key">${k}</td><td>${v}</td></tr>`;
+                }
+            }
+            html += '</table>';
+            panel.innerHTML = html;
+        }
+
+        // Layer loaders
+        const LAYERS = {
+            vacancies: {
+                label: 'Vacancies',
+                style: (f) => ({
+                    radius: 5,
+                    fillColor: f.properties.vacant === 'Yes' ? '#d73027' : '#1a9850',
+                    color: '#333', weight: 1, fillOpacity: 0.7
+                }),
+                pointToLayer: (f, ll) => L.circleMarker(ll),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            morans_clusters: {
+                label: 'LISA Clusters',
+                style: (f) => ({
+                    radius: 6,
+                    fillColor: CLUSTER_COLORS[f.properties.cluster_label] || '#ccc',
+                    color: '#333', weight: 1, fillOpacity: 0.8
+                }),
+                pointToLayer: (f, ll) => L.circleMarker(ll),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            risk_scores: {
+                label: 'Risk Scores (GWR)',
+                style: (f) => ({
+                    fillColor: riskColor(f.properties.risk_probability),
+                    color: '#333', weight: 0.5, fillOpacity: 0.6
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            transit_stops: {
+                label: 'Transit Stops',
+                style: () => ({
+                    radius: 4, fillColor: '#3388ff',
+                    color: '#fff', weight: 1, fillOpacity: 0.9
+                }),
+                pointToLayer: (f, ll) => L.circleMarker(ll),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            evictions: {
+                label: 'Evictions',
+                style: () => ({
+                    radius: 3, fillColor: '#ff7800',
+                    color: '#333', weight: 1, fillOpacity: 0.6
+                }),
+                pointToLayer: (f, ll) => L.circleMarker(ll),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            parcels: {
+                label: 'Parcels',
+                style: () => ({
+                    fillColor: '#a8ddb5', color: '#666',
+                    weight: 0.3, fillOpacity: 0.2
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            }
+        };
+
+        // Load GeoJSON layers
+        async function loadLayer(name, config) {
+            try {
+                const resp = await fetch(`data/${name}.geojson`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                const opts = {
+                    style: config.style,
+                    onEachFeature: config.onEach,
+                };
+                if (config.pointToLayer) {
+                    opts.pointToLayer = (f, ll) => {
+                        const marker = config.pointToLayer(f, ll);
+                        if (config.style) {
+                            marker.setStyle(config.style(f));
+                        }
+                        return marker;
+                    };
+                }
+
+                const layer = L.geoJSON(data, opts);
+                overlays[config.label] = layer;
+
+                // Auto-add priority layers
+                if (['vacancies', 'transit_stops'].includes(name)) {
+                    layer.addTo(map);
+                }
+            } catch (e) {
+                console.warn(`Could not load ${name}:`, e);
+            }
+        }
+
+        async function init() {
+            const loadPromises = Object.entries(LAYERS).map(
+                ([name, config]) => loadLayer(name, config)
+            );
+            await Promise.all(loadPromises);
+            L.control.layers(baseMaps, overlays, { collapsed: false }).addTo(map);
+        }
+
+        // Legend
+        function buildLegend() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = `
+                <h3>LISA Clusters</h3>
+                <div class="legend-item"><span class="swatch" style="background:#d73027"></span> HH (Hot Spot)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fc8d59"></span> HL (Outlier)</div>
+                <div class="legend-item"><span class="swatch" style="background:#91bfdb"></span> LH (Outlier)</div>
+                <div class="legend-item"><span class="swatch" style="background:#4575b4"></span> LL (Cold Spot)</div>
+                <h3>Risk Score</h3>
+                <div class="legend-item"><span class="swatch" style="background:#d73027"></span> High (&gt;0.7)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fc8d59"></span> Medium (0.5-0.7)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fee08b"></span> Low-Med (0.3-0.5)</div>
+                <div class="legend-item"><span class="swatch" style="background:#1a9850"></span> Low (&lt;0.3)</div>
+            `;
+        }
+
+        buildLegend();
+        init();
+    </script>
+</body>
+</html>

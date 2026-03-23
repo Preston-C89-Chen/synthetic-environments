@@ -1,0 +1,1 @@
+{"root":["./src/main.ts","./src/vite-env.d.ts","./src/app/scene.ts","./src/data/realtime.ts","./src/data/types.ts","./src/engine/gpu-context.ts","./src/engine/mesh.ts","./src/engine/renderer.ts","./src/spatial/geo.ts"],"version":"5.9.3"}

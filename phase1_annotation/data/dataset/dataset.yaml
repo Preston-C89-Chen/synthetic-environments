@@ -1,0 +1,8 @@
+names:
+  0: aircraft
+  1: building
+  2: vehicle
+path: /Users/prestonchen/Development/synthetic-environments/phase1_annotation/data/dataset
+test: images/test
+train: images/train
+val: images/val

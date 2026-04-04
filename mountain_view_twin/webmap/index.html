@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mountain View Digital Twin</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="sidebar">
+        <h1>Mountain View Digital Twin</h1>
+        <p class="subtitle">Urban Analysis &amp; Tech Corridor Impact</p>
+        <div id="layer-controls"></div>
+        <div id="legend"></div>
+        <div id="info-panel">
+            <p class="hint">Click a feature for details</p>
+        </div>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([37.39, -122.08], 14);
+
+        // Base tiles
+        const lightTiles = L.tileLayer(
+            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+            { attribution: '&copy; CartoDB &copy; OSM', maxZoom: 19 }
+        );
+        const darkTiles = L.tileLayer(
+            'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            { attribution: '&copy; CartoDB &copy; OSM', maxZoom: 19 }
+        );
+        lightTiles.addTo(map);
+
+        const baseMaps = { "Light": lightTiles, "Dark": darkTiles };
+        const overlays = {};
+
+        // Color schemes
+        const CLUSTER_COLORS = {
+            'HH': '#d73027', 'HL': '#fc8d59', 'LH': '#91bfdb',
+            'LL': '#4575b4', 'not_sig': '#cccccc'
+        };
+
+        const ZONING_COLORS = {
+            'R1': '#a1d99b', 'R2': '#74c476', 'R3': '#41ab5d', 'R4': '#238b45',
+            'CL': '#fdae6b', 'CN': '#fd8d3c', 'CS': '#e6550d', 'CT': '#a63603',
+            'ML': '#bcbddc', 'MM': '#9e9ac8', 'MH': '#756bb1',
+            'P': '#bdd7e7', 'OS': '#6baed6',
+        };
+
+        const ROAD_WIDTHS = {
+            'motorway': 4, 'trunk': 3.5, 'primary': 3, 'secondary': 2.5,
+            'tertiary': 2, 'residential': 1.5, 'service': 1, 'default': 1
+        };
+
+        function intensityColor(score) {
+            const s = parseFloat(score);
+            if (s > 0.7) return '#d73027';
+            if (s > 0.5) return '#fc8d59';
+            if (s > 0.3) return '#fee08b';
+            return '#1a9850';
+        }
+
+        function parcelColor(props) {
+            // Color by situs city if available
+            if (!props) return '#ccc';
+            const city = (props.situs_city || '').toUpperCase();
+            if (city === 'MOUNTAIN VIEW') return '#a8ddb5';
+            if (city === 'SUNNYVALE') return '#bdd7e7';
+            if (city === 'LOS ALTOS') return '#fdbe85';
+            return '#ddd';
+        }
+
+        function showInfo(props) {
+            const panel = document.getElementById('info-panel');
+            let html = '<table>';
+            for (const [k, v] of Object.entries(props)) {
+                if (v !== null && v !== undefined) {
+                    let display = v;
+                    html += `<tr><td class="key">${k}</td><td>${display}</td></tr>`;
+                }
+            }
+            html += '</table>';
+            panel.innerHTML = html;
+        }
+
+        // Layer definitions
+        const LAYERS = {
+            parcels: {
+                label: 'Parcels',
+                style: (f) => ({
+                    fillColor: parcelColor(f.properties),
+                    color: '#666', weight: 0.3, fillOpacity: 0.4
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            zoning: {
+                label: 'Zoning Districts',
+                style: (f) => ({
+                    fillColor: ZONING_COLORS[f.properties.zone_code] || '#ddd',
+                    color: '#333', weight: 1, fillOpacity: 0.4
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            land_use: {
+                label: 'Land Use',
+                style: (f) => ({
+                    fillColor: '#fbb4ae',
+                    color: '#333', weight: 0.5, fillOpacity: 0.3
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            buildings: {
+                label: 'Buildings',
+                style: () => ({
+                    fillColor: '#bdbdbd', color: '#636363',
+                    weight: 0.5, fillOpacity: 0.6
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            transit_stops: {
+                label: 'Transit Stops (VTA)',
+                style: () => ({
+                    radius: 5, fillColor: '#3388ff',
+                    color: '#fff', weight: 1, fillOpacity: 0.9
+                }),
+                pointToLayer: (f, ll) => L.circleMarker(ll),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            roads: {
+                label: 'Roads',
+                style: (f) => ({
+                    color: '#555',
+                    weight: ROAD_WIDTHS[f.properties.highway_type] || ROAD_WIDTHS['default'],
+                    opacity: 0.6
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            analysis_clusters: {
+                label: 'LISA Clusters (Value)',
+                style: (f) => ({
+                    fillColor: CLUSTER_COLORS[f.properties.cluster_label] || '#ccc',
+                    color: '#333', weight: 0.5, fillOpacity: 0.6
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            },
+            intensity_scores: {
+                label: 'Development Intensity (GWR)',
+                style: (f) => ({
+                    fillColor: intensityColor(f.properties.intensity),
+                    color: '#333', weight: 0.5, fillOpacity: 0.6
+                }),
+                onEach: (f, l) => l.on('click', () => showInfo(f.properties))
+            }
+        };
+
+        // Googleplex marker
+        const googleplex = L.marker([37.4220, -122.0841], {
+            title: 'Googleplex',
+            opacity: 0.8
+        }).bindPopup('<b>Googleplex</b><br>Tech Hub Centroid');
+
+        // Load GeoJSON layers
+        async function loadLayer(name, config) {
+            try {
+                const resp = await fetch(`data/${name}.geojson`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                const opts = {
+                    style: config.style,
+                    onEachFeature: config.onEach,
+                };
+                if (config.pointToLayer) {
+                    opts.pointToLayer = (f, ll) => {
+                        const marker = config.pointToLayer(f, ll);
+                        if (config.style) {
+                            marker.setStyle(config.style(f));
+                        }
+                        return marker;
+                    };
+                }
+
+                const layer = L.geoJSON(data, opts);
+                overlays[config.label] = layer;
+
+                // Auto-add priority layers
+                if (['buildings', 'transit_stops'].includes(name)) {
+                    layer.addTo(map);
+                }
+            } catch (e) {
+                console.warn(`Could not load ${name}:`, e);
+            }
+        }
+
+        async function init() {
+            googleplex.addTo(map);
+            overlays['Googleplex'] = googleplex;
+
+            const loadPromises = Object.entries(LAYERS).map(
+                ([name, config]) => loadLayer(name, config)
+            );
+            await Promise.all(loadPromises);
+            L.control.layers(baseMaps, overlays, { collapsed: false }).addTo(map);
+        }
+
+        // Legend
+        function buildLegend() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = `
+                <h3>Parcels (by city)</h3>
+                <div class="legend-item"><span class="swatch" style="background:#a8ddb5"></span> Mountain View</div>
+                <div class="legend-item"><span class="swatch" style="background:#bdd7e7"></span> Sunnyvale</div>
+                <div class="legend-item"><span class="swatch" style="background:#fdbe85"></span> Los Altos</div>
+                <h3>LISA Clusters</h3>
+                <div class="legend-item"><span class="swatch" style="background:#d73027"></span> HH (Hot Spot)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fc8d59"></span> HL (Outlier)</div>
+                <div class="legend-item"><span class="swatch" style="background:#91bfdb"></span> LH (Outlier)</div>
+                <div class="legend-item"><span class="swatch" style="background:#4575b4"></span> LL (Cold Spot)</div>
+                <h3>Development Intensity</h3>
+                <div class="legend-item"><span class="swatch" style="background:#d73027"></span> High (&gt;0.7)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fc8d59"></span> Medium (0.5-0.7)</div>
+                <div class="legend-item"><span class="swatch" style="background:#fee08b"></span> Low-Med (0.3-0.5)</div>
+                <div class="legend-item"><span class="swatch" style="background:#1a9850"></span> Low (&lt;0.3)</div>
+            `;
+        }
+
+        buildLegend();
+        init();
+    </script>
+</body>
+</html>

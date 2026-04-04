@@ -1,0 +1,13 @@
+requests>=2.31.0
+geopandas>=0.14.0
+sqlalchemy>=2.0
+geoalchemy2>=0.14.0
+psycopg2-binary>=2.9.9
+libpysal>=4.8
+esda>=2.5
+mgwr>=2.2
+statsmodels>=0.14
+shapely>=2.0
+python-dotenv>=1.0
+pandas>=2.0
+numpy>=1.24
